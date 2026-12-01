@@ -511,10 +511,10 @@
       "fin7"
     ],
     "sev": "critical",
-    "desc": "Matches NTLM patterns against known APT28 (Fancy Bear), APT29 (Cozy Bear), FIN7 (Carbanak) and PetitPotam TTPs.",
+    "desc": "Matches NTLM patterns against known APT28 (Fancy Bear), APT29 (Cozy Bear), FIN7 (Carbanak) and PetitPotam TTPs. For an Outlook or kernel connection out over SMB see Outbound TCP 445 to Public IP from Outlook or Kernel Process.",
     "kql": "DeviceLogonEvents\n| where Timestamp > ago(7d)\n| where Protocol == \"NTLM\"\n| where LogonType == \"Network\"\n| summarize\n    Devices = dcount(DeviceName),\n    Attempts = count(),\n    UniqueAccounts = dcount(AccountName)\n    by RemoteIP\n| extend ThreatActor = case(\n    Devices > 5 and UniqueAccounts > 3, \"APT29/Cozy Bear Pattern - Domain Recon\",\n    Attempts > 100 and Devices > 3, \"FIN7/Carbanak Pattern - AD Enumeration\",\n    UniqueAccounts > 10, \"APT28/Fancy Bear Pattern - Credential Harvesting\",\n    \"\")\n| where isnotempty(ThreatActor)\n| order by Attempts desc",
     "added": "2026-03-25",
-    "updated": "2026-07-28"
+    "updated": "2026-12-01"
   },
   {
     "id": 29,
@@ -550,10 +550,10 @@
       "public ip"
     ],
     "sev": "critical",
-    "desc": "Detects successful NTLM authentication from public/external IPs. NTLM should never be exposed to the internet.",
+    "desc": "Detects successful NTLM authentication from public/external IPs. NTLM should never be exposed to the internet. For an Outlook or kernel connection out over SMB see Outbound TCP 445 to Public IP from Outlook or Kernel Process.",
     "kql": "SecurityEvent\n| where TimeGenerated > ago(7d)\n| where EventID == 4624\n| where LogonType == 3\n| where AuthenticationPackageName == \"NTLM\"\n| where isnotempty(IpAddress) and IpAddress != \"-\" and IpAddress != \"::1\" and IpAddress != \"127.0.0.1\"\n| where not(ipv4_is_private(IpAddress))\n| summarize\n    SuccessCount = count(),\n    Accounts = make_set(TargetUserName, 5),\n    Computers = make_set(Computer, 5)\n    by IpAddress\n| order by SuccessCount desc",
     "added": "2026-03-25",
-    "updated": "2026-11-09"
+    "updated": "2026-12-01"
   },
   {
     "id": 31,
@@ -4497,5 +4497,27 @@
     "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nlet Hunt = (C: (Timestamp: datetime, Url: string, ActionType: string, AccountUpn: string, Workload: string, NetworkMessageId: string, IPAddress: string), E: (Timestamp: datetime, NetworkMessageId: string, SenderFromAddress: string, Subject: string)) {\n    C\n    | where Workload in (\"Email\", \"Teams\")\n    | extend Parsed = parse_url(tolower(Url))\n    | where tostring(Parsed.Host) == \"github.com\"\n    | where tostring(Parsed.Path) startswith \"/login/device\"\n    | join kind=leftouter (E | summarize SenderFromAddress = any(SenderFromAddress), Subject = any(Subject) by NetworkMessageId) on NetworkMessageId\n    | project Timestamp, AccountUpn, Url, ActionType, Workload, SenderFromAddress, Subject, IPAddress\n    | order by Timestamp desc\n};\nHunt((UrlClickEvents | where Timestamp > ago(Lookback)), (EmailEvents | where Timestamp > ago(Lookback)))",
     "added": "2026-11-30",
     "updated": "2026-11-30"
+  },
+  {
+    "id": 217,
+    "name": "Outbound TCP 445 to Public IP from Outlook or Kernel Process",
+    "cat": "NTLM",
+    "sub": "Attack Detection",
+    "plat": "xdr",
+    "tables": [
+      "DeviceNetworkEvents"
+    ],
+    "tags": [
+      "outlook",
+      "ntlm",
+      "smb",
+      "cve-2026-124194",
+      "defender",
+      "kql"
+    ],
+    "sev": "medium",
+    "desc": "Microsoft says a crafted message file opened in an affected Outlook can make Outlook connect to an attacker controlled network location and disclose the user's NTLMv2 hash (CVE-2026-124194). The advisory names no protocol. This hunt tests one assumption: an outbound TCP 445 (SMB) connection to a public IP from OUTLOOK.EXE or attributed to the Windows kernel (ntoskrnl.exe or System). Kernel rows cannot be tied to Outlook, so this is a broader public 445 hunt, not an Outlook only detection. MITRE ATT&CK: T1187 (Forced Authentication). SOC action: the Attribution column shows Outlook or Kernel. For Kernel rows, look at Outlook activity on that device in the 30 minutes before the connection, such as a message file the user opened. Check InitiatingProcessFolderPath for a genuine Office path, the destination IP owner and the account's NTLM sign-ins. Reset the password if unexplained. Block outbound TCP 445 to the internet. For NTLM from external addresses see External IPs - Successful NTLM and Threat Actor TTP (APT28/29, FIN7). Known false positives: legitimate Windows SMB client use, since kernel attribution covers any app. Examples are cloud file services and backup or migration tools. Known limitation: needs Defender for Endpoint. Classic Outlook (OUTLOOK.EXE) only, matched by file name. The advisory names no protocol. The SMB process name is undocumented and System is unconfirmed. Check that your tenant emits ConnectionFailed, because the Learn table page does not list ActionType values. A connection blocked after the TCP handshake can still show as ConnectionSuccess. SMB on 445 is an assumption. No WebDAV or HTTP. A hit is a lead, not proof. The logic was validated on synthetic samples. The 8 expected rows returned with the correct Outlook or Kernel label (Outlook and kernel names, case variants, duplicates, success and failed). None of the 10 negatives returned (wrong port, private IP, reserved IP, blank process, lookalike process, 40 days old, other ActionType, blank IP, kernel to private IP, other process). It was not validated against live malicious activity. Requires Defender for Endpoint. Hunting query, not an alert.",
+    "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nlet Hunt = (T: (Timestamp: datetime, DeviceName: string, ActionType: string, RemoteIP: string, RemotePort: int, RemoteIPType: string, InitiatingProcessFileName: string, InitiatingProcessFolderPath: string, InitiatingProcessCommandLine: string, InitiatingProcessAccountName: string, ReportId: long)) {\n    T\n    | where ActionType in (\"ConnectionSuccess\", \"ConnectionFailed\")\n    | where RemotePort == 445\n    | where RemoteIPType == \"Public\"\n    | where isnotempty(RemoteIP)\n    | where InitiatingProcessFileName in~ (\"OUTLOOK.EXE\", \"ntoskrnl.exe\", \"System\")\n    | project Timestamp, DeviceName, Attribution = iff(InitiatingProcessFileName =~ \"OUTLOOK.EXE\", \"Outlook\", \"Kernel\"), RemoteIP, RemotePort, RemoteIPType, ActionType, InitiatingProcessFileName, InitiatingProcessFolderPath, InitiatingProcessCommandLine, InitiatingProcessAccountName, ReportId\n    | order by Attribution desc, Timestamp desc\n};\nHunt((DeviceNetworkEvents | where Timestamp > ago(Lookback)))",
+    "added": "2026-12-01"
   }
 ]
