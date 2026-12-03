@@ -619,7 +619,7 @@ html[data-theme="light"] .cview{background-image:none}
   .camp-wrap.detail-open .cview{display:block;position:absolute;inset:0;z-index:15;background-color:var(--bg)}
   .camp-wrap.detail-open .clist{display:none}
   .cin{padding:16px 16px 40px}
-  .cin .cback{display:inline-flex}
+  .camp-wrap .cin .cback{display:inline-flex}
 }
 .cin .cback{display:none;margin-bottom:12px}
 .modes>:last-child:nth-child(odd){}
@@ -1986,6 +1986,7 @@ async function boot(){
     const initialParams = new URLSearchParams(location.search);
     if([...initialParams.keys()].length){
       applyState(paramsToState(initialParams));
+      if(initialParams.get("view")==="campaigns" && initialParams.get("camp")) $("#campaigns").classList.add("detail-open");
     }
     try{ history.replaceState(snapshotState(), "", location.pathname + location.search); }catch(e){}
   } catch(e){
