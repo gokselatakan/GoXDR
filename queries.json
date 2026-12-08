@@ -4503,6 +4503,29 @@
     "updated": "2026-11-30"
   },
   {
+    "id": 216,
+    "name": "Exchange Servers With Outlook on the Web Activity and No Recent Emergency Mitigation Service Contact",
+    "cat": "XDR",
+    "sub": "Vulnerability Mgmt",
+    "plat": "xdr",
+    "tables": [
+      "DeviceProcessEvents",
+      "DeviceNetworkEvents"
+    ],
+    "tags": [
+      "exchange",
+      "owa",
+      "emergency mitigation",
+      "exposure",
+      "defender xdr",
+      "cve-2026-145693"
+    ],
+    "sev": "medium",
+    "desc": "Devices that ran the Outlook on the web worker process in the last 30 days and show no network event to the Office Config Service in the last 6 hours or at all. The Exchange Emergency Mitigation Service checks that service every hour. This is an exposure hunt, not a detection of exploitation. A row is a lead for CVE-2026-145693, not proof. SOC action: confirm the device is an on-premises Exchange server. Check the EM Service state and the applied mitigations on it. If it cannot reach the service, apply the mitigation with the Exchange On-premises Mitigation Tool as Microsoft describes. Known false positives: air-gapped servers mitigated with the tool, servers behind a proxy that hides the host name, servers where mitigations were turned off on purpose and decommissioned servers. Known limitation: no recent contact in Defender telemetry does not show that the EM Service is off, that a mitigation is missing or that the server is vulnerable. The network side is device level, so any event to that host name counts as contact. Host name visibility depends on Defender for Endpoint, network conditions and proxy setup. The process event shows the OWA pattern was seen in the lookback, not that the server serves OWA today. The 6 hour window is a hunting choice, not a Microsoft value. Servers without Defender for Endpoint are not visible. Defender may not record every hourly connection, so a healthy server can show a gap longer than the window. The process side reads start events only, so a worker that started before the lookback and never recycled is missed. Related CVE: CVE-2026-145693 (Microsoft Exchange Server Subscription Edition, Outlook on the web cross-site scripting, exploitation detected by Microsoft). Logic test with 15 synthetic cases, all Pass on the Kusto help cluster. The main query ran on a tenant without syntax errors. An empty result does not show that Exchange servers are mitigated. Requires Defender for Endpoint. Hunting query, not an alert.",
+    "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nlet CheckInWindow = 6h;\nlet Hunt = (\n    P: (Timestamp: datetime, DeviceId: string, DeviceName: string, FileName: string, ProcessCommandLine: string),\n    N: (Timestamp: datetime, DeviceId: string, RemoteUrl: string)\n) {\n    let ExchangeWeb = P\n        | where Timestamp > ago(Lookback)\n        | where FileName =~ \"w3wp.exe\" and ProcessCommandLine has \"MSExchangeOWAAppPool\"\n        | summarize LastOwaProcess = max(Timestamp) by DeviceId, DeviceName;\n    let OcsContact = N\n        | where Timestamp > ago(Lookback)\n        | where RemoteUrl matches regex @\"(?i)^(https?://)?([a-z0-9-]+\\.)*officeclient\\.microsoft\\.com([:/?]|$)\"\n        | summarize LastOcsContact = max(Timestamp) by DeviceId;\n    ExchangeWeb\n    | join kind=leftouter OcsContact on DeviceId\n    | where isnull(LastOcsContact) or LastOcsContact < ago(CheckInWindow)\n    | extend Finding = iff(isnull(LastOcsContact),\n        \"No Office Config Service contact in lookback\",\n        \"Last contact older than check in window\")\n    | project DeviceName, DeviceId, LastOwaProcess, LastOcsContact, Finding\n};\nHunt(DeviceProcessEvents, DeviceNetworkEvents)",
+    "added": "2026-12-08"
+  },
+  {
     "id": 217,
     "name": "Outbound TCP 445 to Public IP from Outlook or Kernel Process",
     "cat": "NTLM",
