@@ -4644,5 +4644,29 @@
     "kql": "// Hunting query, not an alert\n// Hunting query: w3wp.exe spawning shells and discovery/download tools\n// MITRE ATT&CK: T1190, T1505.003, T1059\n// Likely benign: apps that start scripts on purpose (report generators, mail draft helpers, deployment hooks, admin portals),\n// server products running PowerShell under IIS by design (e.g. Exchange remote PowerShell).\n// Limits: onboarded devices only; empty result is not proof of absence; in-process attacks with no child process are invisible;\n// second hop is missed unless the first child is listed; parent matched by name only; csc.exe left out on purpose; child list is a starting set.\nlet Lookback = 30d;\nDeviceProcessEvents\n| where Timestamp > ago(Lookback)\n| where InitiatingProcessFileName =~ \"w3wp.exe\"\n| where FileName in~ (\"cmd.exe\", \"powershell.exe\", \"pwsh.exe\", \"certutil.exe\", \"curl.exe\", \"whoami.exe\", \"systeminfo.exe\", \"tasklist.exe\", \"net.exe\", \"net1.exe\")\n| extend AppPool = extract(@'-ap \"([^\"]+)\"', 1, InitiatingProcessCommandLine)\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), SampleCommands = make_set(ProcessCommandLine, 3) by DeviceName, AppPool, AccountName, FileName\n| order by Events desc",
     "added": "2026-12-15",
     "updated": "2026-12-15"
+  },
+  {
+    "id": 222,
+    "name": "IIS Worker Discovery Output Files by Name Pattern",
+    "cat": "XDR",
+    "sub": "Endpoint",
+    "plat": "xdr",
+    "tables": [
+      "DeviceFileEvents"
+    ],
+    "tags": [
+      "iis",
+      "w3wp",
+      "nemesiis",
+      "discovery",
+      "file name pattern",
+      "hunting",
+      "defender xdr"
+    ],
+    "sev": "medium",
+    "desc": "Lists file events in the last 30 days where the file name matches one of three discovery output name patterns: o_ plus six characters, nmx_ plus eight hex characters or nem_ plus eight hex characters, all ending in .txt. A security vendor report on NemesIIS says w3wp.exe launched cmd.exe on internet facing servers to run reconnaissance commands and directed the output to a text file in C:\\Windows\\Temp or in the temporary folder of the NetworkService profile. The report lists these name patterns and says they may be useful for threat hunting. This is a file name pattern hunt, not an IOC pivot on hashes. It does not depend on a CVE. Each row shows Events, FirstSeen, LastSeen, W3wpParent, NamedFolder, up to three Folders and up to three Writers. Rows with a w3wp.exe parent are ranked first, then rows in C:\\Windows\\Temp or a NetworkService folder. A row is a lead, not proof of compromise (inference). MITRE ATT&CK: T1082 (System Information Discovery), T1016 (System Network Configuration Discovery), T1033 (System Owner/User Discovery). SOC action: check the process tree around FirstSeen and read which process wrote the file. Keep the files as evidence before any cleanup. Known false positives: administrative scripts or deployment tools that use similar naming and automated testing tools that write temporary text files. Known limitation: the names contain random characters, so a missing match proves nothing. The o_ pattern assumes letters and digits because the report says only random characters. Any file action counts, so a delete or a rename also adds to the counts. Only .txt files are matched. The parent is matched by process name and the folder test is a text match, so a moved file ranks lower. The report names C:\\Windows\\Temp and the NetworkService folder for the o_ file. It also reports nmx_ files in user profile folders and C:\\inetpub\\wwwroot and gives no folder for nem_ files, so NamedFolder covers only the first two folders. Devices that are not onboarded to Defender for Endpoint are not seen. An empty result is not proof of absence. Logic test: typed datatable with an Expected set, 3 of 3 Pass. Column names checked on Microsoft Learn (DeviceFileEvents). Main query: ran on a live tenant without errors. Requires Defender for Endpoint file events in Defender XDR Advanced Hunting. Hunting query, not an alert.",
+    "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nDeviceFileEvents\n| where Timestamp > ago(Lookback)\n| where FileName matches regex @\"(?i)^(o_[a-z0-9]{6}|nmx_[0-9a-f]{8}|nem_[0-9a-f]{8})\\.txt$\"\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp),\n    W3wpParent = countif(InitiatingProcessParentFileName =~ \"w3wp.exe\"),\n    NamedFolder = countif(FolderPath startswith @\"C:\\Windows\\Temp\" or FolderPath contains \"NetworkService\"),\n    Folders = make_set(FolderPath, 3), Writers = make_set(InitiatingProcessFileName, 3) by DeviceName, FileName\n| order by W3wpParent desc, NamedFolder desc, Events desc",
+    "added": "2026-12-15",
+    "updated": "2026-12-15"
   }
 ]
