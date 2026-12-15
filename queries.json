@@ -4620,5 +4620,29 @@
     "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nDeviceProcessEvents\n| where Timestamp > ago(Lookback)\n| where FileName in~ (\"powershell.exe\", \"pwsh.exe\")\n| where InitiatingProcessFileName in~ (\"wscript.exe\", \"cscript.exe\")\n| where InitiatingProcessCommandLine contains @\"\\Start Menu\\Programs\\Startup\"\n| where ProcessCommandLine has \"hidden\" and ProcessCommandLine has \"bypass\"\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp),\n    FromExplorer = countif(InitiatingProcessParentFileName =~ \"explorer.exe\"),\n    SampleCommands = make_set(ProcessCommandLine, 3) by DeviceName, InitiatingProcessCommandLine\n| order by FromExplorer desc, Events desc",
     "added": "2026-12-15",
     "updated": "2026-12-15"
+  },
+  {
+    "id": 221,
+    "name": "IIS Worker Process Starting Shells and Recon Tools",
+    "cat": "XDR",
+    "sub": "Endpoint",
+    "plat": "xdr",
+    "tables": [
+      "DeviceProcessEvents"
+    ],
+    "tags": [
+      "iis",
+      "w3wp",
+      "nemesiis",
+      "shell",
+      "discovery",
+      "hunting",
+      "defender xdr"
+    ],
+    "sev": "medium",
+    "desc": "Lists w3wp.exe, the IIS worker process, starting a command shell or a discovery or download tool in the last 30 days, grouped by device, app pool, account and tool. A security vendor report on NemesIIS says its customer telemetry recorded w3wp.exe on internet facing servers launching cmd.exe to run reconnaissance commands from 08:51 UTC on 9 December. It also says the most frequent commands were whoami, hostname, systeminfo and ipconfig. This is a behavior hunt, not an IOC pivot. It does not depend on a CVE. Each row shows Events, FirstSeen, LastSeen and up to three SampleCommands. Rows are sorted by event count. A row is a lead, not proof of compromise. MITRE ATT&CK: T1190 (Exploit Public-Facing Application), T1505.003 (Server Software Component: Web Shell), T1059 (Command and Scripting Interpreter). SOC action: compare each row with what the application is expected to do and ask the application owner whether it starts these tools on purpose. Read SampleCommands and the process tree around FirstSeen. Keep the evidence (the server, the web root and the IIS logs) before any cleanup. Known false positives: applications that start scripts on purpose, for example report generators, mail draft helpers, deployment hooks and admin portals. Server products that run PowerShell under IIS by design (inference). Known limitation: code that runs inside the worker starts no child process, so this hunt does not see it. A second hop is missed unless the first child is listed. The parent is matched by process name only and the child list is a starting set. hostname.exe and ipconfig.exe are not in the child list, so they are not seen. csc.exe is left out on purpose because ASP.NET dynamic compilation also starts it (own knowledge, not from the report). The app pool is read from the -ap argument of the worker command line and can be empty. Devices that are not onboarded to Defender for Endpoint are not seen. An empty result is not proof of absence. Logic test: 11 synthetic cases, all expected rows Pass with no unexpected or missing rows. Column names checked on Microsoft Learn (DeviceProcessEvents). Main query: ran in Defender Advanced Hunting without errors. Requires Defender for Endpoint process events in Defender XDR Advanced Hunting. Hunting query, not an alert.",
+    "kql": "// Hunting query, not an alert\n// Hunting query: w3wp.exe spawning shells and discovery/download tools\n// MITRE ATT&CK: T1190, T1505.003, T1059\n// Likely benign: apps that start scripts on purpose (report generators, mail draft helpers, deployment hooks, admin portals),\n// server products running PowerShell under IIS by design (e.g. Exchange remote PowerShell).\n// Limits: onboarded devices only; empty result is not proof of absence; in-process attacks with no child process are invisible;\n// second hop is missed unless the first child is listed; parent matched by name only; csc.exe left out on purpose; child list is a starting set.\nlet Lookback = 30d;\nDeviceProcessEvents\n| where Timestamp > ago(Lookback)\n| where InitiatingProcessFileName =~ \"w3wp.exe\"\n| where FileName in~ (\"cmd.exe\", \"powershell.exe\", \"pwsh.exe\", \"certutil.exe\", \"curl.exe\", \"whoami.exe\", \"systeminfo.exe\", \"tasklist.exe\", \"net.exe\", \"net1.exe\")\n| extend AppPool = extract(@'-ap \"([^\"]+)\"', 1, InitiatingProcessCommandLine)\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp), SampleCommands = make_set(ProcessCommandLine, 3) by DeviceName, AppPool, AccountName, FileName\n| order by Events desc",
+    "added": "2026-12-15",
+    "updated": "2026-12-15"
   }
 ]
