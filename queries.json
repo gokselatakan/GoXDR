@@ -4691,5 +4691,29 @@
     "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nDeviceProcessEvents\n| where Timestamp > ago(Lookback)\n| where FileName =~ \"MSBuild.exe\"\n| where ProcessCommandLine matches regex @'(?i)\\\\ProgramData\\\\[^\"]*\\.(xml|proj|csproj|vbproj)\\b'\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp),\n    SampleCommands = make_set(ProcessCommandLine, 3) by DeviceName, AccountName, InitiatingProcessFileName\n| order by Events desc",
     "added": "2026-12-16",
     "updated": "2026-12-16"
+  },
+  {
+    "id": 224,
+    "name": "Schtasks Command Line Requesting a SYSTEM Task with a Download Term",
+    "cat": "XDR",
+    "sub": "Endpoint",
+    "plat": "xdr",
+    "tables": [
+      "DeviceProcessEvents"
+    ],
+    "tags": [
+      "schtasks",
+      "scheduled task",
+      "system",
+      "nemesiis",
+      "persistence",
+      "hunting",
+      "defender xdr"
+    ],
+    "sev": "medium",
+    "desc": "Lists schtasks.exe command lines in the last 30 days that contain a create switch and a run as SYSTEM switch and also contain one of the listed download terms (http, https, curl, certutil, bitsadmin, iwr, Invoke-WebRequest, DownloadString, DownloadFile), grouped by device, account and parent process name. A security vendor report on the NemesIIS campaign involving the NemesIIS Autohunt worm says the loader creates a recurring SYSTEM scheduled task and the worm tries to create SYSTEM tasks named WinDefUpd and WinDefUpdBoot. Task names differ between reports, so the query does not use a task name. It matches command line text only and does not show that the task was created or that anything was downloaded. This is a command line behavior hunt, not an IOC pivot. It does not depend on a CVE. Each row shows Events, FirstSeen, LastSeen and up to three SampleCommands. Rows are sorted by event count. A row is a lead, not proof. MITRE ATT&CK: T1053.005 (Scheduled Task/Job: Scheduled Task). SOC action: read SampleCommands and check whether the task exists on the device and what it runs. Use FirstSeen and LastSeen to scope the grouped events. Pivot to the individual process event before correlating a SampleCommand with a process tree. Inspect the task command and schedule. Keep the task definition and any downloaded file as evidence before any cleanup. Known false positives: software deployment or patch tools that register a SYSTEM task that downloads a file and admin scripts that register a maintenance task that fetches a script from an internal address (inference). Known limitation: the query does not parse the task action. It matches the listed terms anywhere in the command line, so a task that runs a script already on disk matches only if its command line contains a listed term. An encoded command is not decoded. A task created without /ru is not matched even when the caller is SYSTEM. PowerShell and COM task registration and the contents of an imported XML file are not inspected. A renamed schtasks.exe is not seen. Listed terms match as Kusto terms. The hyphenated term Invoke-WebRequest has its own logic test case, which matched. The create and run as SYSTEM checks are text patterns on the whole command line, so a switch inside the task action text can also match. Devices without corresponding Defender for Endpoint process events in Defender XDR Advanced Hunting are not seen. An empty result is not proof of absence. Logic test in Defender Advanced Hunting: typed datatable with an Expected set, 24 cases (15 expected to match and 9 expected not to match), 14 expected output rows, result Passed 14, Total 14, NotPass 0. Column names checked on Microsoft Learn (DeviceProcessEvents). Main query: ran in Defender Advanced Hunting without errors. Requires Defender for Endpoint process events in Defender XDR Advanced Hunting. Hunting query, not an alert.",
+    "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nDeviceProcessEvents\n| where Timestamp > ago(Lookback)\n| where FileName =~ \"schtasks.exe\"\n| where ProcessCommandLine matches regex @'(?i)[/-]create\\b'\n| where ProcessCommandLine matches regex @'(?i)[/-]ru\\s+\"?(nt authority\\\\)?system\\b'\n| where ProcessCommandLine has_any (\"http\", \"https\", \"curl\", \"certutil\", \"bitsadmin\", \"DownloadString\", \"DownloadFile\", \"Invoke-WebRequest\", \"iwr\")\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp),\n    SampleCommands = make_set(ProcessCommandLine, 3) by DeviceName, AccountName, InitiatingProcessFileName\n| order by Events desc",
+    "added": "2026-12-16",
+    "updated": "2026-12-16"
   }
 ]
