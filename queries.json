@@ -4668,5 +4668,28 @@
     "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nDeviceFileEvents\n| where Timestamp > ago(Lookback)\n| where FileName matches regex @\"(?i)^(o_[a-z0-9]{6}|nmx_[0-9a-f]{8}|nem_[0-9a-f]{8})\\.txt$\"\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp),\n    W3wpParent = countif(InitiatingProcessParentFileName =~ \"w3wp.exe\"),\n    NamedFolder = countif(FolderPath startswith @\"C:\\Windows\\Temp\" or FolderPath contains \"NetworkService\"),\n    Folders = make_set(FolderPath, 3), Writers = make_set(InitiatingProcessFileName, 3) by DeviceName, FileName\n| order by W3wpParent desc, NamedFolder desc, Events desc",
     "added": "2026-12-15",
     "updated": "2026-12-15"
+  },
+  {
+    "id": 223,
+    "name": "MSBuild Running a Project File from ProgramData",
+    "cat": "XDR",
+    "sub": "Endpoint",
+    "plat": "xdr",
+    "tables": [
+      "DeviceProcessEvents"
+    ],
+    "tags": [
+      "msbuild",
+      "programdata",
+      "nemesiis",
+      "living off the land",
+      "hunting",
+      "defender xdr"
+    ],
+    "sev": "medium",
+    "desc": "Lists MSBuild.exe runs in the last 30 days where the command line contains \\ProgramData\\ followed by any characters other than a double quote and then .xml, .proj, .csproj or .vbproj at a word boundary, grouped by device, account and parent process name. A security vendor report on NemesIIS says scheduled tasks ran MSBuild.exe as SYSTEM with a project.xml in a folder under C:\\ProgramData, then csc.exe and cvtres.exe ran and the task was deleted. This is a behavior hunt, not an IOC pivot. It does not depend on a CVE. The query does not filter on the DeviceHealth folder name or the flags from that report. Each row shows Events, FirstSeen, LastSeen and up to three SampleCommands. Rows are sorted by event count. A row is a lead, not proof. MITRE ATT&CK: T1127.001 (Trusted Developer Utilities Proxy Execution: MSBuild). SOC action: read SampleCommands and open a file only if the matched text identifies an actual project file path and that file is still on disk. Check the process tree and the scheduled tasks around FirstSeen. Keep the files as evidence before any cleanup. Known false positives: build servers or CI agents that keep a work folder under ProgramData and Chocolatey builds and installers that call MSBuild with a project file under ProgramData (inference). Known limitation: the filter is one text pattern on the command line, so it does not validate a standalone path or argument boundary. An unquoted path followed by another argument can still match. A renamed MSBuild.exe, dotnet build and MSBuild loaded inside another process are not seen. This filter does not identify a project file referenced only through a response file or only by a relative path. Other extensions and the forms %ProgramData%, PROGRA~3 and forward slashes are not matched either. Devices without corresponding Defender for Endpoint process events in Defender XDR Advanced Hunting are not seen. An empty result is not proof of absence. Logic test: typed datatable with an Expected set, 17 cases, 6 of 6 expected rows Pass. Column names checked on Microsoft Learn (DeviceProcessEvents). Main query: ran in Defender Advanced Hunting without errors. Requires Defender for Endpoint process events in Defender XDR Advanced Hunting. Hunting query, not an alert.",
+    "kql": "// Hunting query, not an alert\nlet Lookback = 30d;\nDeviceProcessEvents\n| where Timestamp > ago(Lookback)\n| where FileName =~ \"MSBuild.exe\"\n| where ProcessCommandLine matches regex @'(?i)\\\\ProgramData\\\\[^\"]*\\.(xml|proj|csproj|vbproj)\\b'\n| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp),\n    SampleCommands = make_set(ProcessCommandLine, 3) by DeviceName, AccountName, InitiatingProcessFileName\n| order by Events desc",
+    "added": "2026-12-16",
+    "updated": "2026-12-16"
   }
 ]
