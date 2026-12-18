@@ -1793,7 +1793,7 @@
     "id": 92,
     "name": "High/Critical Alert Trend (60 Days)",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityAlert"
@@ -1813,7 +1813,7 @@
     "id": 93,
     "name": "MTTR by Responder with Percentiles",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -1961,7 +1961,7 @@
     "id": 100,
     "name": "MTTR by Incident Severity",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -1981,7 +1981,7 @@
     "id": 101,
     "name": "SOC Executive Summary (Close Rate + Backlog)",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -2003,7 +2003,7 @@
     "id": 102,
     "name": "Responder Closed Incidents by Rule Name",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -2023,7 +2023,7 @@
     "id": 103,
     "name": "Monthly MTTR Trend",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -2044,7 +2044,7 @@
     "id": 104,
     "name": "Monthly Closed Incidents Count",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -2064,7 +2064,7 @@
     "id": 105,
     "name": "Yearly Responder Breakdown by Incident Type",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -2084,7 +2084,7 @@
     "id": 106,
     "name": "Single Responder Monthly Trend",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -2104,7 +2104,7 @@
     "id": 107,
     "name": "Top 10 Closed Incident Types",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
@@ -2124,7 +2124,7 @@
     "id": 108,
     "name": "Yearly Responder MTTR Performance",
     "cat": "XDR",
-    "sub": "SOC Metrics",
+    "sub": "Response Metrics",
     "plat": "sentinel",
     "tables": [
       "SecurityIncident"
