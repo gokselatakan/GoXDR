@@ -20,7 +20,7 @@ Website: https://goxdr.fyi
 
 * AI Security (Agent Governance, Agent Inventory, Supply Chain)
 * Identity (Auth Attacks, MFA Attacks, Token Attacks, PIM, B2B Guest, Conditional Access, Device Trust)
-* Defender XDR (Endpoint, Azure Activity, Key Vault, Data Exfiltration, Attack Chain, SOC Metrics, Vulnerability Management)
+* Defender XDR (Endpoint, Azure Activity, Key Vault, Data Exfiltration, Attack Chain, Response Metrics, Vulnerability Management)
 * Email Security (AiTM, BEC, Phishing, Malware, URL Protection, Post-Compromise)
 * Active Directory (Privileged Accounts, Attack Tools, Attack Detection, Reconnaissance)
 * Workload Identity (Credential Management, Anomaly, Botnet, Geo Anomaly)
