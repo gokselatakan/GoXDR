@@ -899,9 +899,8 @@ html[data-theme="light"] .cview{background-image:none}
 
 <script>
 /* ---------------- state ---------------- */
-const AUDIT_DATE = "2026-11-09";
-const AUDIT_SHORT = "Nov 9";
-const SCHEMA_TAG = "2026.11";
+let LAST_UPDATED = "";
+const fmtDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||""); if(!m) return ""; return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1] + " " + (+m[3]) + ", " + m[1]; };
 let DATA = [];
 let LIKES = {};
 
@@ -1126,7 +1125,7 @@ const CAT_DESCS = {
   "OAuth":"Consent grants, application governance, permission abuse.",
   "Email":"BEC, AiTM, phishing, malware and mailbox exfiltration.",
   "Collaboration":"Teams, SharePoint and data protection signals.",
-  "XDR":"Endpoint, cloud and Key Vault signals, investigation, SOC metrics.",
+  "XDR":"Endpoint, cloud and Key Vault signals, investigation, response metrics.",
   "Geolocation":"Location correlation, IP intelligence enrichment.",
   "AI Security":"AI agent inventory, governance and tampering detection."
 };
@@ -1308,8 +1307,7 @@ function renderRail(){
       ${fopt("All queries", total, state.cat==="all", 'data-act="cat" data-v="all"', '<span class="bx"></span>')}
       ${cats.map(c=>fopt(catLabel(c), cc.get(c)||0, state.cat===c, `data-act="cat" data-v="${esc(c)}"`)).join("")}</div>
     <div class="ffoot">
-      <div class="row"><span>Schema</span><b class="ok">${SCHEMA_TAG} ✓</b></div>
-      <div class="row"><span>Last audit</span><b>${AUDIT_SHORT}</b></div>
+      <div class="row"><span>Last updated</span><b>${esc(fmtDate(LAST_UPDATED))}</b></div>
     </div>`;
   rail.scrollTop = keepScroll;
 }
@@ -1965,7 +1963,8 @@ async function boot(){
     // sort by id for determinism
     DATA.sort((a,b)=>a.id-b.id);
     prepareData();
-    $("#schemaLine").textContent = "Live catalog · Schema audited " + AUDIT_DATE;
+    LAST_UPDATED = DATA.reduce((m,q)=>{ const d = q.updated && q.updated > q.added ? q.updated : q.added; return d && d > m ? d : m; }, "");
+    $("#schemaLine").textContent = "Live catalog" + (LAST_UPDATED ? " · Last updated " + fmtDate(LAST_UPDATED) : "");
     await loadLikes();
     $("#landingLoading").classList.add("hidden");
     $("#landingInner").classList.remove("hidden");
