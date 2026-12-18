@@ -8,13 +8,13 @@ Website: https://goxdr.fyi
 
 ## What's Inside
 
-* 190+ KQL queries for identity, email, endpoint, cloud, Active Directory and AI security
+* 220+ KQL queries for identity, email, endpoint, cloud, Active Directory and AI security
 * Hunt view with filters for category, severity, platform, tables and rule kind (detection or hunt)
 * Campaign dossiers that group queries by what an attacker does in sequence
 * MITRE page with ATT&CK and ATLAS mapping
 * Copy KQL button for instant use in your environment
 * Dual platform support: queries are labeled for Sentinel, Defender XDR or both
-* Every query lists its SOC action, known false positives and known limitations
+* Newer queries include recommended response steps, known false positives and known limitations, written for any security role from SOC and IAM to detection engineering and incident response
 
 ## Categories
 
