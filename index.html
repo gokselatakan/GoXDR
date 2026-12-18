@@ -951,7 +951,7 @@ const safeStorage = {
 let LIKED_LOCAL = new Set(JSON.parse(safeStorage.get('goxdr_liked_ids', '[]')));
 let state = { view:"grid", cat:"all", sub:null, sev:"all", plat:"all", tactic:null, term:"", sel:null, sortByLikes:false, newOnly:false, kind:null, tables:[], runnable:false, sort:"sev", camp:null, allTables:false };
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 
 const HEART_SVG = `<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.8-10-9.3C.3 8.4 2 4.5 6 4c2.2-.3 4 .9 6 3.2C14 4.9 15.8 3.7 18 4c4 .5 5.7 4.4 4 7.7C19.5 16.2 12 21 12 21z"/></svg>`;
 
@@ -1482,13 +1482,13 @@ function renderDetail(){
       ${q.updated?`<span class="pill upd">Updated ${esc(q.updated)}</span>`:""}
       <button class="heart-btn${liked?" liked":""}" id="detailHeart">${HEART_SVG}<span id="detailHeartCount">${cnt}</span></button>
     </div>
-    <div class="tcl"><span class="lbl">Tables</span>${(q.tables||[]).map(t=>`<button class="pill" type="button" onclick="filterTable('${esc(t)}')" title="Filter the list to this table">${esc(t)}</button>`).join("")}</div>
+    <div class="tcl"><span class="lbl">Tables</span>${(q.tables||[]).map(t=>`<button class="pill" type="button" data-do="table" data-v="${esc(t)}" title="Filter the list to this table">${esc(t)}</button>`).join("")}</div>
     ${(q.tech.length||q.atlas.length)?`<div class="tcl"><span class="lbl">Mapping</span>${q.tech.map(t=>`<a class="pill" target="_blank" rel="noopener" href="https://attack.mitre.org/techniques/${t.replace(".","/")}/">${t}</a>`).join("")}${q.atlas.map(t=>`<a class="pill" target="_blank" rel="noopener" href="https://atlas.mitre.org/techniques/${t}">${t}</a>`).join("")}</div>`:""}
     <div class="tri">${triage(q.desc).map(s=>`<div class="${s.cls}"><h5>${s.l}</h5><p>${esc(s.t)}</p></div>`).join("")}</div>
     ${needsEdit?`<div class="warnbox"><b>Edit before running.</b> ${q.notes.length?q.notes.map(esc).join(" "):"This query contains a placeholder value to replace with your own."}</div>`:""}
     <div class="dacts">
-      <button class="btn2 primary" type="button" onclick="copyKql(${q.id}, this)">Copy KQL</button>
-      <button class="btn2" type="button" id="packBtnD" onclick="togglePack(${q.id})">${PACK.has(q.id)?"Remove from hunt pack":"Add to hunt pack"}</button>
+      <button class="btn2 primary" type="button" data-do="copy" data-id="${q.id}">Copy KQL</button>
+      <button class="btn2" type="button" id="packBtnD" data-do="pack" data-id="${q.id}">${PACK.has(q.id)?"Remove from hunt pack":"Add to hunt pack"}</button>
     </div>
     <div class="d-sec">
       <div class="d-sec-h"><span class="op">|</span> Query</div>
@@ -1580,10 +1580,10 @@ function renderCampaigns(){
         <div class="qbox" data-sev="${q.sev}"><button class="qhead" data-qtoggle="${c.key}:${q.id}" aria-expanded="${open}"><span><span class="qn">${esc(q.name)}</span><span class="qa">${esc(first)}</span></span>
           <span class="qr"><span class="mini">${q.plat==="both"?"Both":q.plat==="xdr"?"XDR":"Sentinel"}</span><span class="sevtxt">${q.sev}</span></span></button>
           ${open?`<div class="qbody">${act?`<div class="tri"><div class="do"><h5>What to do</h5><p>${esc(act.t)}</p></div></div>`:""}
-            <div class="dacts"><button class="btn2 primary" type="button" onclick="copyKql(${q.id}, this)">Copy KQL</button><button class="btn2" type="button" onclick="togglePack(${q.id}); this.textContent = PACK.has(${q.id}) ? 'Remove from hunt pack' : 'Add to hunt pack'">${PACK.has(q.id)?"Remove from hunt pack":"Add to hunt pack"}</button><button class="btn2" type="button" onclick="openQuery(${q.id})">Open in Hunt</button></div>
+            <div class="dacts"><button class="btn2 primary" type="button" data-do="copy" data-id="${q.id}">Copy KQL</button><button class="btn2" type="button" data-do="pack" data-id="${q.id}">${PACK.has(q.id)?"Remove from hunt pack":"Add to hunt pack"}</button><button class="btn2" type="button" data-do="open" data-id="${q.id}">Open in Hunt</button></div>
             <div class="code"><pre>${hiKql(q.kql)}</pre></div></div>`:""}
         </div></div></li>`;}).join("")}</ol>
-    <button class="btn2" type="button" onclick="packCampaign('${c.key}')">Add all ${c.stages.length} to hunt pack</button>
+    <button class="btn2" type="button" data-do="packcamp" data-v="${esc(c.key)}">Add all ${c.stages.length} to hunt pack</button>
   </div>`;
 }
 function packCampaign(key){
@@ -1961,6 +1961,7 @@ async function boot(){
   try{
     const res = await fetch("queries.json", {cache:"no-cache"});
     DATA = await res.json();
+    if(!Array.isArray(DATA) || DATA.length < 50) throw new Error("queries.json is not a valid query list");
     // sort by id for determinism
     DATA.sort((a,b)=>a.id-b.id);
     prepareData();
@@ -1999,6 +2000,15 @@ function refreshHunt(keepSel){
   renderRail(); renderList(); renderDetail();
 }
 function wireup(){
+  document.addEventListener("click", e=>{
+    const b = e.target.closest("[data-do]"); if(!b) return;
+    const id = +b.dataset.id, a = b.dataset.do;
+    if(a==="copy") copyKql(id, b);
+    else if(a==="pack"){ togglePack(id); b.textContent = PACK.has(id) ? "Remove from hunt pack" : "Add to hunt pack"; }
+    else if(a==="open") openQuery(id);
+    else if(a==="table") filterTable(b.dataset.v);
+    else if(a==="packcamp") packCampaign(b.dataset.v);
+  });
   $("#viewGrid").onclick = ()=>{ goGrid(); pushHistory(); };
   $("#viewWork").onclick = ()=>{ resetWorkspaceFilters(); state.cat="all"; state.sub=null; state.tactic=null; state.sel=null; state.term=""; $("#q").value=""; goWorkspace(); pushHistory(); };
   $("#viewCamp").onclick = ()=>{ goCampaigns(); pushHistory(); };
