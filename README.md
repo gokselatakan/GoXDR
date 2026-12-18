@@ -37,6 +37,8 @@ Website: https://goxdr.fyi
 3. Click a query to see the description, MITRE mapping and KQL
 4. Click Copy KQL and paste it into Advanced Hunting or an Analytics rule
 
+Copy KQL adds one comment line at the top, `// Source: goxdr.fyi, CC BY 4.0`. It is a KQL comment, so the query runs the same. Delete the line if you do not need it.
+
 Some queries are hunting queries, not alerts. Read the known false positives before you turn one into a rule.
 
 ## Source of Truth
