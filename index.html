@@ -45,17 +45,17 @@
 :root{
   --bg:#0B0E13; --bg-2:#0F131A; --surface:#141922; --surface-2:#1A2029;
   --line:#242C36; --line-soft:#1C232D;
-  --text:#E6EDF3; --muted:#8A97A8; --dim:#5C6774;
+  --text:#E6EDF3; --muted:#8A97A8; --dim:#7C8998;
   --blue:#4CC2FF; --blue-dim:#1F5570;
   --orange:#FF8C42; --orange-dim:#5C3620;
   --crit:#F85149; --high:#FF8C42; --med:#E3B341; --low:#3FB950;
-  --violet:#C9559E;
+  --violet:#D46BA9;
   --rail:230px; --list:360px;
 }
 html[data-theme="light"]{
   --bg:#F7F8FA; --bg-2:#FFFFFF; --surface:#FFFFFF; --surface-2:#F0F2F5;
   --line:#DDE1E7; --line-soft:#E8EBEF;
-  --text:#12171E; --muted:#5B6672; --dim:#8A94A0;
+  --text:#12171E; --muted:#5B6672; --dim:#636D78;
   --blue:#0A6EA8; --blue-dim:#BEDCEC;
   --orange:#D95F1E; --orange-dim:#FCE0CE;
   --violet:#A1367B;
@@ -158,7 +158,7 @@ html[data-theme="light"] .landing{background:var(--bg)}
   .tile:hover{border-color:var(--blue);transform:translateY(-2px);background:var(--surface-2)}
   .tile:hover::before{opacity:1}
 }
-.tile:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tile:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tile .cat-num{font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:600;color:var(--orange);letter-spacing:.1em;margin-bottom:8px}
 .tile h3{font-size:15.5px;font-weight:600;letter-spacing:-.015em;margin-bottom:5px;color:var(--violet)}
 .tile .desc{font-size:12.5px;color:var(--muted);min-height:34px;line-height:1.42}
@@ -1226,7 +1226,7 @@ function prepareData(){
     q.atlas = [...new Set(q.desc.match(/\bAML\.T\d{4}(?:\.\d{3})?\b/g) || [])];
     q.isHunt = /hunting query|inventory query|baseline hunt/i.test(q.desc) || /\bhunt\b/i.test(q.name);
     q.notes = (q.kql.match(/^\s*\/\/\s*NOTE:.*$/gm) || []).map(s=>s.replace(/^\s*\/\/\s*/,""));
-    q.hay = [q.id,q.name,q.cat,catLabel(q.cat),q.sub,q.plat,(q.tables||[]).join(" "),(q.tags||[]).join(" "),q.tech.join(" "),q.atlas.join(" "),q.desc].join(" ").toLowerCase();
+    q.hay = [q.id,q.name,q.cat,catLabel(q.cat),q.sub,q.plat,(q.tables||[]).join(" "),(q.tags||[]).join(" "),q.tech.join(" "),q.atlas.join(" "),q.desc.replace(/SOC action:/g,"")].join(" ").toLowerCase();
   });
 }
 
@@ -1509,6 +1509,7 @@ function renderDetail(){
 /* copy, toast, hunt pack */
 let toastTimer;
 function toast(msg){ const t=$("#toast"); if(!t) return; t.textContent=msg; t.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.add("hidden"),1700); }
+const SRC_LINE = "// Source: goxdr.fyi, CC BY 4.0";
 function copyText(text, ok){
   const fallback = ()=>{
     try{ const ta=document.createElement("textarea"); ta.value=text; ta.style.cssText="position:fixed;opacity:0;top:0;left:0"; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); ta.remove(); toast(ok); }
@@ -1519,7 +1520,7 @@ function copyText(text, ok){
 function copyKql(id, btn){
   try{
     const q = DATA.find(x=>x.id===id);
-    copyText(q.kql, "KQL copied");
+    copyText(SRC_LINE + "\n" + q.kql, "KQL copied");
     if(btn){ const old = btn.textContent; btn.textContent = "Copied"; setTimeout(()=>btn.textContent=old, 1200); }
   }catch(err){ (window.__goxdrReportError||console.error)('copyKql failed: ' + (err && err.stack || err)); }
 }
@@ -1537,7 +1538,7 @@ function togglePack(id){
   if(!$("#packDrawer").classList.contains("hidden")) defer(renderPack);
 }
 function packText(){
-  return [...PACK].map(id=>DATA.find(q=>q.id===id)).filter(Boolean).sort((a,b)=>a.id-b.id)
+  return SRC_LINE + "\n\n" + [...PACK].map(id=>DATA.find(q=>q.id===id)).filter(Boolean).sort((a,b)=>a.id-b.id)
     .map(q=>`// ===== #${q.id} ${q.name} [${PLAT_LABEL[q.plat]}]\n${q.kql}`).join("\n\n");
 }
 function renderPack(){
