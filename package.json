@@ -1,0 +1,12 @@
+{
+  "name": "goxdr-validate",
+  "private": true,
+  "description": "Read only checks for queries.json and the copy contract in index.html. Not used by the site.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "validate": "node scripts/validate-queries.cjs"
+  },
+  "dependencies": {
+    "@kusto/language-service-next": "12.4.1"
+  }
+}
