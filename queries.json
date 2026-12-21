@@ -1800,7 +1800,7 @@
     ],
     "tags": [
       "alert trend",
-      "soc metrics",
+      "response metrics",
       "high severity",
       "timechart"
     ],
@@ -1820,7 +1820,7 @@
     ],
     "tags": [
       "incident",
-      "soc metrics",
+      "response metrics",
       "responder",
       "closed",
       "monthly"
@@ -1969,7 +1969,7 @@
     "tags": [
       "mttr",
       "severity",
-      "soc metrics",
+      "response metrics",
       "resolution time"
     ],
     "sev": "low",
@@ -1987,7 +1987,7 @@
       "SecurityIncident"
     ],
     "tags": [
-      "soc metrics",
+      "response metrics",
       "close rate",
       "backlog",
       "mttr",
@@ -2012,7 +2012,7 @@
       "responder",
       "incident title",
       "rule name",
-      "soc metrics"
+      "response metrics"
     ],
     "sev": "low",
     "added": "2026-03-30",
@@ -2032,7 +2032,7 @@
       "mttr",
       "monthly",
       "trend",
-      "soc metrics"
+      "response metrics"
     ],
     "sev": "low",
     "added": "2026-03-30",
@@ -2053,7 +2053,7 @@
       "monthly",
       "closed",
       "incident count",
-      "soc metrics"
+      "response metrics"
     ],
     "sev": "low",
     "added": "2026-03-30",
@@ -2073,7 +2073,7 @@
       "yearly",
       "responder",
       "incident type",
-      "soc metrics"
+      "response metrics"
     ],
     "sev": "low",
     "added": "2026-03-30",
@@ -2093,7 +2093,7 @@
       "responder",
       "monthly",
       "individual",
-      "soc metrics"
+      "response metrics"
     ],
     "sev": "low",
     "added": "2026-03-30",
@@ -2112,7 +2112,7 @@
     "tags": [
       "top 10",
       "incident types",
-      "soc metrics",
+      "response metrics",
       "piechart"
     ],
     "sev": "low",
@@ -2134,7 +2134,7 @@
       "mttr",
       "responder",
       "performance",
-      "soc metrics"
+      "response metrics"
     ],
     "sev": "low",
     "added": "2026-03-30",
